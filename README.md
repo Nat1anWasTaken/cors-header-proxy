@@ -6,10 +6,11 @@
 
 ## 運作原理
 
-1. **接收請求**：代理伺服器接收帶有 `url` 查詢參數的 GET/POST/HEAD 請求。
+1. **接收請求**：代理伺服器接收帶有 `url` 查詢參數的 GET/HEAD 請求（其他方法一律回傳 405）。
 2. **安全性驗證**：
    - **來源驗證 (Frontend Origin Check)**：強制檢查請求必須包含 `Origin` 標頭，且必須在 `ALLOWED_FRONTEND_ORIGINS` 白名單內。
    - **目標驗證 (Target URL Check)**：驗證目標網址的 Origin 是否在 `ALLOWED_TARGET_ORIGINS` 白名單內。
+   - **轉址驗證 (Redirect Check)**：不自動跟隨上游轉址，而是逐跳取出 `Location`、重新比對 `ALLOWED_TARGET_ORIGINS`；轉到白名單外回傳 403，超過 `MAX_REDIRECTS`（5 次）回傳 502。
 3. **標頭清洗 (Header Scrubbing)**：
    - **請求標頭**：僅轉發必要的標頭（如 `Content-Type`, `Accept`, `User-Agent`）至目標 API，移除 `Cookie` 等敏感資訊。
    - **回應標頭**：僅回傳安全的回應標頭（如 `Cache-Control`, `Content-Type`），移除目標 API 可能回傳的 `Set-Cookie`。
@@ -48,7 +49,13 @@ https://proxy.sitcon.org/?url=https://api.target.com/data
    npm run dev
    ```
 
-3. **部署至 Cloudflare**：
+3. **執行測試**：
+
+   ```bash
+   npm test -- --run
+   ```
+
+4. **部署至 Cloudflare**：
    ```bash
    npm run deploy
    ```
